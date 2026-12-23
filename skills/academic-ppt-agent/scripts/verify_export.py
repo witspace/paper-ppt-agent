@@ -4,7 +4,9 @@ from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 from xml.etree import ElementTree as ET
 import json
+import os
 import posixpath
+import re
 import sys
 
 
@@ -79,7 +81,9 @@ def verify(path, plan, font):
                     "heading" if para.find('.//{*}rPr[@b="1"]') is not None else "blank")
                 actual.append((text, role))
             if actual != expected:
-                raise ValueError(f"第 {i} 页导出备注或来源与原稿不符")
+                zh = re.match(r"^zh(?:$|[-_])", os.getenv("PAPER_PPT_LANG", "").strip(), re.I)
+                raise ValueError(f"第 {i} 页导出备注或来源与原稿不符" if zh else
+                                 f"Slide {i}: exported notes or sources differ from the plan.")
             if s["kind"] == "chart":
                 chart = target(book, slide, "chart")
                 data = target(book, chart, "package")

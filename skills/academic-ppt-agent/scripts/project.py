@@ -18,6 +18,11 @@ ASSETS = set(".png .jpg .jpeg .svg .pdf .eps .tif .tiff .webp .gif .bmp .emf .cs
 WPM = 130
 
 
+def tr(en, zh):
+    """CLI language is independent of the project's slide language."""
+    return zh if re.match(r"^zh(?:$|[-_])", os.getenv("PAPER_PPT_LANG", "").strip(), re.I) else en
+
+
 def run(script, *args):
     subprocess.run([sys.executable, SCRIPTS / script, *args], check=True,
                    env={**os.environ, "PYTHONUTF8": "1"})
@@ -46,18 +51,20 @@ def inventory(project, slides=()):
         for src in ([slide["image"]] if "image" in slide else slide.get("images", [])):
             image = (project / src).resolve()
             if not image.is_relative_to(project) or not image.is_file():
-                raise ValueError(f"请把引用的图片放在项目目录中并核对路径 {src}")
+                raise ValueError(tr(f"Check the image path and keep the file inside the project: {src}",
+                                    f"请把引用的图片放在项目目录中并核对路径 {src}"))
             files.add(image)
     return {p.relative_to(project).as_posix(): sha256(p) for p in sorted(files)}
 
 
 def init(project, paper=None, assets=None, minutes=5, language="en"):
     if not math.isfinite(minutes) or minutes <= 0 or not language.strip():
-        raise ValueError("报告时长须为正数，请填写报告语言。")
+        raise ValueError(tr("Specify a positive duration and a presentation language.",
+                            "报告时长须为正数，请填写报告语言。"))
     if paper and not paper.is_file():
-        raise ValueError(f"找不到论文 {paper}")
+        raise ValueError(tr(f"Paper not found: {paper}", f"找不到论文 {paper}"))
     if assets and not assets.is_dir():
-        raise ValueError(f"找不到素材目录 {assets}")
+        raise ValueError(tr(f"Assets directory not found: {assets}", f"找不到素材目录 {assets}"))
     project.mkdir(parents=True, exist_ok=False)
     (project / "source").mkdir()
     (project / "figures").mkdir()
@@ -74,11 +81,12 @@ def init(project, paper=None, assets=None, minutes=5, language="en"):
 
 def read_slides(plan):
     if not plan.is_file():
-        raise ValueError(f"请先让 Codex 按 brief.json 和论文编写 {plan}")
+        raise ValueError(tr(f"Ask Codex to write {plan} using brief.json and the paper first.",
+                            f"请先让 Codex 按 brief.json 和论文编写 {plan}"))
     snapshot = plan.read_bytes()
     slides = json.loads(snapshot)["slides"]
     if not isinstance(slides, list) or not slides or not all(isinstance(s, dict) for s in slides):
-        raise ValueError("talk.json 需要非空的 slides 数组。")
+        raise ValueError(tr("talk.json requires a nonempty slides array.", "talk.json 需要非空的 slides 数组。"))
     return snapshot, slides
 
 
@@ -151,14 +159,16 @@ def build(project):
     previous = read(latest)["files"] if latest else brief["files"]
     changed = sorted(k for k in files.keys() | previous.keys() if files.get(k) != previous.get(k))
     if changed:
-        print("请复核新增、删除或内容变更的文件", "，".join(changed), flush=True)
+        print(tr("Review added, removed, or modified files:", "请复核新增、删除或内容变更的文件"),
+              tr(", ", "，").join(changed), flush=True)
     n = int(prior[-1].name[1:]) + 1 if prior else 1
     out = versions / f"v{n:03d}"
     out.mkdir()
     run("build.py", plan, out)
     (out / "talk.json").write_bytes(snapshot)
     if plan.read_bytes() != snapshot or inventory(project, slides) != files:
-        raise ValueError("生成期间稿件或素材发生变化，请核对后重新构建。")
+        raise ValueError(tr("The plan or assets changed during the build. Review the files and rebuild.",
+                            "生成期间稿件或素材发生变化，请核对后重新构建。"))
     (out / "screen.md").write_text(screen, encoding="utf-8")
     estimate = round(words / WPM, 2)
     write(out / "manifest.json", {
@@ -167,25 +177,35 @@ def build(project):
         "language": brief["language"], "english_words": words, "words_per_minute": WPM,
         "estimated_english_minutes": estimate,
     })
-    print(f"英文备注约 {words} 词，按每分钟 {WPM} 词估计 {estimate:g} 分钟。"
-          "不计来源、中文和停顿，实际时长以排练为准。")
+    print(tr(f"The notes contain about {words} English words, or {estimate:g} minutes at {WPM} words per minute. "
+             "This excludes sources, Chinese text, and pauses. Rehearse to check the timing.",
+             f"英文备注约 {words} 词，按每分钟 {WPM} 词估计 {estimate:g} 分钟。"
+             "不计来源、中文和停顿，实际时长以排练为准。"))
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="管理学术口头报告项目和 PPT 版本")
+    parser = argparse.ArgumentParser(
+        prog="ppt_agent.py" if DEMO else "project.py",
+        description=tr("Manage academic talks and PowerPoint versions.", "管理学术口头报告项目和 PPT 版本"),
+        epilog=tr("Set PAPER_PPT_LANG=zh for Chinese CLI messages. Use init --language to set the talk language.",
+                  "设置 PAPER_PPT_LANG=en 可切换至英文命令行。报告语言由 init --language 指定。"))
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("doctor", help="检查本机 Codex 运行时")
-    commands.add_parser("check", help="检查已有 PPTX").add_argument("file", type=Path)
-    commands.add_parser("outline", help="按页预审屏幕文字与数据").add_argument("project", type=Path)
-    commands.add_parser("build", help="生成新版本").add_argument("project", type=Path)
+    commands.add_parser("doctor", help=tr("Check the local Codex runtime", "检查本机 Codex 运行时"))
+    commands.add_parser("check", help=tr("Inspect a PPTX file", "检查已有 PPTX")).add_argument("file", type=Path)
+    commands.add_parser("outline", help=tr("Review visible slide text and data",
+                                           "按页预审屏幕文字与数据")).add_argument("project", type=Path)
+    commands.add_parser("build", help=tr("Build a new version", "生成新版本")).add_argument("project", type=Path)
     if DEMO:
-        commands.add_parser("demo", help="创建并生成样例项目").add_argument("project", type=Path)
-    sub = commands.add_parser("init", help="创建报告项目")
+        commands.add_parser("demo", help=tr("Create and build the example project",
+                                            "创建并生成样例项目")).add_argument("project", type=Path)
+    sub = commands.add_parser("init", help=tr("Create a talk project", "创建报告项目"))
     sub.add_argument("project", type=Path)
-    sub.add_argument("--paper", type=Path)
-    sub.add_argument("--assets", type=Path)
-    sub.add_argument("--minutes", type=float, default=5)
-    sub.add_argument("--language", default="en")
+    sub.add_argument("--paper", type=Path, help=tr("Source paper", "论文原件"))
+    sub.add_argument("--assets", type=Path, help=tr("Directory of figures and data", "图表和数据目录"))
+    sub.add_argument("--minutes", type=float, default=5, help=tr("Target duration in minutes (default 5)",
+                                                                "报告时长，默认 5 分钟"))
+    sub.add_argument("--language", default="en", help=tr("Presentation language (default en)",
+                                                        "演讲稿语言，默认为 en"))
     args = parser.parse_args(argv)
     if args.command == "doctor":
         return run("build.py", "--doctor")
@@ -198,7 +218,9 @@ def main(argv=None):
         return
     if args.command == "init":
         init(project, args.paper, args.assets, args.minutes, args.language)
-        print(f"已创建 {project}。请让 Codex 用 $academic-ppt-agent 阅读 brief.json 和原件，编写 talk.json。")
+        print(tr(f"Created {project}. Ask Codex to use $academic-ppt-agent to read brief.json and the "
+                 "source material, then write talk.json.",
+                 f"已创建 {project}。请让 Codex 用 $academic-ppt-agent 阅读 brief.json 和原件，编写 talk.json。"))
         return
     if args.command == "demo" and DEMO:
         init(project, assets=DEMO / "figures", minutes=read(DEMO / "talk.json").get("minutes", 5))
@@ -213,4 +235,4 @@ if __name__ == "__main__":
     try:
         main()
     except (OSError, KeyError, TypeError, ValueError, subprocess.CalledProcessError) as error:
-        sys.exit(f"运行失败，{error}")
+        sys.exit(tr(f"Command failed: {error}", f"运行失败，{error}"))

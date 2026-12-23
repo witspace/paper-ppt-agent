@@ -13,6 +13,10 @@ HELPERS = ("native_layout_slots.mjs", "artifact_tool_utils.mjs", "runtime_helper
            "inspect_presentation_package_integrity.py", "inspect_presentation_layout_geometry.py")
 
 
+def tr(en, zh):
+    return zh if re.match(r"^zh(?:$|[-_])", os.getenv("PAPER_PPT_LANG", "").strip(), re.I) else en
+
+
 def choose(name, candidates, required=()):
     """An explicit but unusable override is an error, never a silent fallback."""
     if os.environ.get(name):
@@ -21,7 +25,8 @@ def choose(name, candidates, required=()):
         if (all((candidate / item).is_file() for item in required)
                 if required else candidate.is_file()):
             return str(candidate.resolve())
-    raise ValueError(f"未找到可用的 {name}。请检查 Codex 运行时，或设置该环境变量。")
+    raise ValueError(tr(f"Cannot locate {name}. Check the Codex runtime or set this environment variable.",
+                        f"未找到可用的 {name}。请检查 Codex 运行时，或设置该环境变量。"))
 
 
 def runtime():
@@ -65,15 +70,16 @@ def doctor(paths):
     """
     subprocess.run([paths["RUNTIME_NODE"], "--input-type=module", "-e", probe],
                    check=True, env={**os.environ, **paths})
-    print("Codex 运行时和演示文稿工具可用。")
+    print(tr("The Codex runtime and presentation tools are available.", "Codex 运行时和演示文稿工具可用。"))
 
 
 def build(plan, out, paths):
     plan, out = plan.resolve(), out.resolve()
     if not plan.is_file():
-        raise ValueError(f"找不到输入文件 {plan}")
+        raise ValueError(tr(f"Input file not found: {plan}", f"找不到输入文件 {plan}"))
     if out.exists() and (not out.is_dir() or any(out.iterdir())):
-        raise ValueError(f"请使用全新或空的输出目录，保留已有文件 {out}")
+        raise ValueError(tr(f"Choose a new or empty output directory. Existing files are preserved at {out}.",
+                            f"请使用全新或空的输出目录，保留已有文件 {out}"))
     env = {**os.environ, **paths, "PYTHONUTF8": "1"}
     node, script = paths["RUNTIME_NODE"], HERE / "render.mjs"
     subprocess.run([node, "--check", script], check=True, env=env)
@@ -82,12 +88,15 @@ def build(plan, out, paths):
     deck = out / "deck.pptx"
     subprocess.run([sys.executable, HERE / "check_pptx.py", deck, "--json", out / "check.json"],
                    check=True, env=env)
-    print(f"已生成 {deck}\n请逐页查看 {out / 'previews'}，核对数据、图例与排版。")
+    print(tr(f"Created {deck}\nReview each slide in {out / 'previews'} to check data, legends, and layout.",
+             f"已生成 {deck}\n请逐页查看 {out / 'previews'}，核对数据、图例与排版。"))
 
 
 def main():
-    parser = argparse.ArgumentParser(description="用 Codex 生成简约学术 PPT")
-    parser.add_argument("--doctor", action="store_true", help="检查 Codex 运行时和演示工具")
+    parser = argparse.ArgumentParser(description=tr("Build a minimalist academic presentation with Codex.",
+                                                     "用 Codex 生成简约学术 PPT"))
+    parser.add_argument("--doctor", action="store_true", help=tr("Check the Codex runtime and presentation tools",
+                                                               "检查 Codex 运行时和演示工具"))
     parser.add_argument("plan", type=Path, nargs="?")
     parser.add_argument("out", type=Path, nargs="?")
     args = parser.parse_args()
@@ -96,7 +105,7 @@ def main():
     elif args.plan and args.out and not args.doctor:
         build(args.plan, args.out, runtime())
     else:
-        parser.error("请传入 PLAN.json OUT_DIR，或单独使用 --doctor")
+        parser.error(tr("Pass PLAN.json OUT_DIR or use --doctor alone.", "请传入 PLAN.json OUT_DIR，或单独使用 --doctor"))
 
 
 if __name__ == "__main__":
@@ -106,5 +115,5 @@ if __name__ == "__main__":
     try:
         main()
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
-        print(f"运行失败，{error}", file=sys.stderr)
+        print(tr(f"Build failed: {error}", f"运行失败，{error}"), file=sys.stderr)
         sys.exit(1)

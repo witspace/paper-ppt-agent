@@ -26,7 +26,10 @@ const style = (pt, color = ink, bold = false, extra = {}) => ({
   typeface:font, fontSize:pt+'pt', color, bold, alignment:'left', verticalAlignment:'middle',
   autoFit:'none', wrap:'square', insets:0, ...extra,
 });
-const fail = (i, msg) => { throw new Error('第 '+(i+1)+' 页：'+msg); };
+const chinese = /^zh(?:$|[-_])/i.test((process.env.PAPER_PPT_LANG || '').trim());
+const tr = (en, zh) => chinese ? zh : en;
+function error(en, zh) { throw new Error(tr(en, zh)); }
+function fail(i, en, zh) { error('Slide '+(i+1)+': '+en, '第 '+(i+1)+' 页：'+zh); }
 const content = s => typeof s === 'string' && !!s.trim();
 const list = a => Array.isArray(a) && a.length && a.every(content);
 const specific = {
@@ -44,55 +47,84 @@ const specific = {
 };
 const base = ['kind','title','subtitle','credit','notes','sources'];
 function validate(s, i) {
-  if (!s || !Object.hasOwn(specific,s.kind)) fail(i,'未知版式');
+  if (!s || !Object.hasOwn(specific,s.kind)) fail(i,'Unknown slide layout.',
+      '未知版式');
   const keys = Object.keys(s).filter(k => !base.includes(k) && !specific[s.kind].includes(k));
-  if (keys.length) fail(i,'未识别的字段 '+keys.join(', '));
-  if ((s.kind === 'cover') !== (i === 0)) fail(i,'第一张为封面，后续用正文版式');
-  if (!content(s.title) || /[.。]\s*$/.test(s.title) || /[.。]\s*$/.test(s.subtitle||'')) fail(i,'请核对标题及末尾句号');
-  if (!list(s.notes) || (s.sources !== undefined && !list(s.sources))) fail(i,'请填写 notes 和所用 sources 字符串数组');
-  if ((['chart','table','figure','pair','detail','close','views','strip','contrast'].includes(s.kind)||s.image) && !list(s.sources)) fail(i,'请在 sources 写出证据位置');
-  for (const k of ['subtitle','credit','aside','byline']) if (k in s && !content(s[k])) fail(i,k+' 请写非空文本或省略');
-  if ((['detail','close','figure','views','strip'].includes(s.kind) || s.image || s.crop || s.alt) && (!content(s.image) || !content(s.alt))) fail(i,'需要 image 和 alt');
-  if (s.kind === 'pair' && ![s.labels,s.images].every(a=>list(a) && a.length===2)) fail(i,'需要两幅 images 及两个 labels');
+  if (keys.length) fail(i,'Unknown fields: '+keys.join(', '),
+      '未识别的字段 '+keys.join(', '));
+  if ((s.kind === 'cover') !== (i === 0)) fail(i,'Use the cover layout on the first slide only.',
+      '第一张为封面，后续用正文版式');
+  if (!content(s.title) || /[.。]\s*$/.test(s.title) || /[.。]\s*$/.test(s.subtitle||'')) fail(i,'Supply a title and omit the final period from titles and subtitles.',
+      '请核对标题及末尾句号');
+  if (!list(s.notes) || (s.sources !== undefined && !list(s.sources))) fail(i,'Provide notes and any sources as nonempty arrays of strings.',
+      '请填写 notes 和所用 sources 字符串数组');
+  if ((['chart','table','figure','pair','detail','close','views','strip','contrast'].includes(s.kind)||s.image) && !list(s.sources)) fail(i,'Identify the evidence in sources.',
+      '请在 sources 写出证据位置');
+  for (const k of ['subtitle','credit','aside','byline']) if (k in s && !content(s[k])) fail(i,k+' must contain text or be omitted.',
+      k+' 请写非空文本或省略');
+  if ((['detail','close','figure','views','strip'].includes(s.kind) || s.image || s.crop || s.alt) && (!content(s.image) || !content(s.alt))) fail(i,'Supply both image and alt.',
+      '需要 image 和 alt');
+  if (s.kind === 'pair' && ![s.labels,s.images].every(a=>list(a) && a.length===2)) fail(i,'Supply two images and two labels.',
+      '需要两幅 images 及两个 labels');
   const cropOK = c => Array.isArray(c) && c.length===4 && c.every(n=>Number.isFinite(n)&&n>=0&&n<1) && c[0]+c[2]<1 && c[1]+c[3]<1;
-  if (s.crop && !cropOK(s.crop)) fail(i,'crop 按左、上、右、下排列');
+  if (s.crop && !cropOK(s.crop)) fail(i,'Specify crop fractions in left, top, right, bottom order.',
+      'crop 按左、上、右、下排列');
   if (s.pairs!==undefined || ['contrast','views'].includes(s.kind)) {
     const count=s.kind==='contrast'?[2,3]:[2];
-    if (!Array.isArray(s.pairs)||!count.includes(s.pairs.length)||!s.pairs.every(r=>list(r)&&r.length===2)) fail(i,'pairs 中每行给出两段文字');
-    if (s.kind!=='close' && (!list(s.headers)||s.headers.length!==2)) fail(i,'请给出两个列名 headers');
-    if (s.lead) fail(i,'pairs 与 lead 选一个');
+    if (!Array.isArray(s.pairs)||!count.includes(s.pairs.length)||!s.pairs.every(r=>list(r)&&r.length===2)) fail(i,'Each row in pairs needs two text entries. Check the row count for this layout.',
+      'pairs 中每行给出两段文字');
+    if (s.kind!=='close' && (!list(s.headers)||s.headers.length!==2)) fail(i,'Supply two column names in headers.',
+      '请给出两个列名 headers');
+    if (s.lead) fail(i,'Use either pairs or lead.',
+      'pairs 与 lead 选一个');
   }
-  if (s.kind==='strip' && (!list(s.labels)||![2,3,4].includes(s.labels.length))) fail(i,'labels 需与 2-4 个等宽子图对应');
+  if (s.kind==='strip' && (!list(s.labels)||![2,3,4].includes(s.labels.length))) fail(i,'Supply labels for 2 to 4 equal-width panels.',
+      'labels 需与 2-4 个等宽子图对应');
   if (s.kind==='views') {
-    if(!Array.isArray(s.crops)||s.crops.length!==4||!s.crops.every(cropOK)) fail(i,'crops 为两行两列的四个图像裁切框');
-    if(s.mask&&(!Array.isArray(s.mask)||s.mask.length!==4||!s.mask.every(n=>Number.isFinite(n)&&n>=0&&n<=1)||s.mask[0]+s.mask[2]>1||s.mask[1]+s.mask[3]>1||!s.mask[2]||!s.mask[3])) fail(i,'mask 为第四幅图内的 x、y、宽、高比例');
+    if(!Array.isArray(s.crops)||s.crops.length!==4||!s.crops.every(cropOK)) fail(i,'Supply four crops for the two-by-two layout.',
+      'crops 为两行两列的四个图像裁切框');
+    if(s.mask&&(!Array.isArray(s.mask)||s.mask.length!==4||!s.mask.every(n=>Number.isFinite(n)&&n>=0&&n<=1)||s.mask[0]+s.mask[2]>1||s.mask[1]+s.mask[3]>1||!s.mask[2]||!s.mask[3])) fail(i,'Specify mask as fractional x, y, width, and height within the fourth image.',
+      'mask 为第四幅图内的 x、y、宽、高比例');
   }
-  if (s.kind==='detail' && (!content(s.aside)||s.subtitle)) fail(i,'detail 用 aside 解释图像，省略 subtitle');
-  if (s.kind==='close' && s.subtitle) fail(i,'close 请将条件写入 body');
-  if (s.caption!==undefined && !content(s.caption)) fail(i,'caption 需要文字');
-  if ((s.delta!==undefined||s.meaning!==undefined)&&(!content(s.delta)||!content(s.meaning)||s.aside)) fail(i,'delta 和 meaning 搭配使用，省略 aside');
-  if (['text','close'].includes(s.kind) && ((!s.pairs && !content(s.lead)) || !content(s.body))) fail(i,'需要 lead 和 body');
+  if (s.kind==='detail' && (!content(s.aside)||s.subtitle)) fail(i,'For detail, explain the image in aside and omit subtitle.',
+      'detail 用 aside 解释图像，省略 subtitle');
+  if (s.kind==='close' && s.subtitle) fail(i,'For close, put the qualifications in body and omit subtitle.',
+      'close 请将条件写入 body');
+  if (s.caption!==undefined && !content(s.caption)) fail(i,'The caption must contain text.',
+      'caption 需要文字');
+  if ((s.delta!==undefined||s.meaning!==undefined)&&(!content(s.delta)||!content(s.meaning)||s.aside)) fail(i,'Use delta and meaning together and omit aside.',
+      'delta 和 meaning 搭配使用，省略 aside');
+  if (['text','close'].includes(s.kind) && ((!s.pairs && !content(s.lead)) || !content(s.body))) fail(i,'Supply body and either lead or a supported set of pairs.',
+      '需要 lead 和 body');
   if (s.kind === 'table') {
     const n = s.rows?.[0]?.length;
     if (!Array.isArray(s.rows) || s.rows.length<2 || !n || !s.rows.every(r=>list(r) && r.length===n))
-      fail(i,'rows 须为等长的非空字符串数组，首行为表头');
-    if (s.widths && (s.widths.length!==n || !s.widths.every(x=>Number.isFinite(x)&&x>0))) fail(i,'widths 需逐列给正数');
-    if (s.align && (s.align.length!==n || !s.align.every(x=>['left','center','right'].includes(x)))) fail(i,'align 需逐列给出对齐方式');
-    if (s.emphasis && !s.emphasis.every(rc=>Array.isArray(rc) && rc.length===2 && rc.every(Number.isInteger) && s.rows[rc[0]]?.[rc[1]]!==undefined)) fail(i,'emphasis 中的行列坐标无效');
+      fail(i,'Use equal-length rows of nonempty strings. The first row contains headers.',
+      'rows 须为等长的非空字符串数组，首行为表头');
+    if (s.widths && (s.widths.length!==n || !s.widths.every(x=>Number.isFinite(x)&&x>0))) fail(i,'Provide one positive width per column in widths.',
+      'widths 需逐列给正数');
+    if (s.align && (s.align.length!==n || !s.align.every(x=>['left','center','right'].includes(x)))) fail(i,'Provide one alignment per column in align.',
+      'align 需逐列给出对齐方式');
+    if (s.emphasis && !s.emphasis.every(rc=>Array.isArray(rc) && rc.length===2 && rc.every(Number.isInteger) && s.rows[rc[0]]?.[rc[1]]!==undefined)) fail(i,'Check the row and column indices in emphasis.',
+      'emphasis 中的行列坐标无效');
   }
   if (s.kind === 'chart') {
     if (!list(s.categories) || !Array.isArray(s.series) || ![1,2,3].includes(s.series.length) ||
         !s.series.every(a=>content(a.name) && Array.isArray(a.values) && a.values.length===s.categories.length &&
-          a.values.every(x=>Number.isFinite(x) && x>=0))) fail(i,'图表需要 1 至 3 组非负数，数量与类别相等');
-    if (s.max!=null && !(Number.isFinite(s.max)&&s.max>0&&s.series.every(a=>a.values.every(x=>x<=s.max)))) fail(i,'max 小于数据上界或无效');
+          a.values.every(x=>Number.isFinite(x) && x>=0))) fail(i,'Supply 1 to 3 named series with one nonnegative value per category.',
+      '图表需要 1 至 3 组非负数，数量与类别相等');
+    if (s.max!=null && !(Number.isFinite(s.max)&&s.max>0&&s.series.every(a=>a.values.every(x=>x<=s.max)))) fail(i,'Set max to a positive number at least as large as the highest value.',
+      'max 小于数据上界或无效');
   }
 }
-if (!Array.isArray(plan.slides) || !plan.slides.length) throw new Error('请提供 slides 数组');
-if (!/^#[\da-f]{6}$/i.test(accent) || !content(font)) throw new Error('请核对 accent (#RRGGBB) 和 font');
+if (!Array.isArray(plan.slides) || !plan.slides.length) error('Supply a nonempty slides array.',
+      '请提供 slides 数组');
+if (!/^#[\da-f]{6}$/i.test(accent) || !content(font)) error('Check accent (#RRGGBB) and font.',
+      '请核对 accent (#RRGGBB) 和 font');
 plan.slides.forEach(validate);
 const deck = Presentation.create({slideSize:{width:1280,height:720}});
 const layouts = new Map();
-const masters = [deck.masters.add('正文'), deck.masters.add('封面')];
+const masters = [deck.masters.add('Body'), deck.masters.add('Cover')];
 if (plan.numbers !== false) addSlideNumber(masters[0], {
   position:rect(1144,655,64,32),style:style(11,secondary,false,{alignment:'right'}),
 });
@@ -110,7 +142,8 @@ function page(s) {
     }
     if (cover) {
       const scale = plan.coverPt ?? (s.image?68:57);
-      if (!(scale>=32 && scale<=100 && Number.isInteger(scale*2))) throw new Error('coverPt 请用 32 至 100 的整磅或半磅');
+      if (!(scale>=32 && scale<=100 && Number.isInteger(scale*2))) error('Use whole or half points from 32 to 100 for coverPt.',
+      'coverPt 请用 32 至 100 的整磅或半磅');
       const w=s.image?570:1120;
       role('Title','title','title',rect(72,76,w,220),style(scale,color,true,{verticalAlignment:'bottom'}));
       role('Subtitle','subtitle','subtitle',rect(77,310,w-4,165),style(28,color));
@@ -172,17 +205,20 @@ function page(s) {
 async function picture(slide, src, alt, position, crop) {
   const ext = path.extname(src).toLowerCase();
   const contentType = {'.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.svg':'image/svg+xml'}[ext];
-  if(!contentType) throw new Error('请提供 PNG、JPEG 或 SVG 原图：'+src);
+  if(!contentType) error('Supply a PNG, JPEG, or SVG image: '+src,
+      '请提供 PNG、JPEG 或 SVG 原图：'+src);
   const root=await fs.realpath(path.dirname(input));
   const file=await fs.realpath(path.resolve(root,src));
   const rel=path.relative(root,file);
-  if(path.isAbsolute(rel)||rel.startsWith('..'+path.sep)) throw new Error('请把原图放入项目目录');
+  if(path.isAbsolute(rel)||rel.startsWith('..'+path.sep)) error('Keep source images inside the project directory.',
+      '请把原图放入项目目录');
   const blob=await fs.readFile(file);
   if (crop) {
     // Frame the requested region without stretching it. Keep the original embedded.
     const meta=await runtime('sharp')(blob).metadata();
     const w=meta.width*(1-crop[0]-crop[2]),h=meta.height*(1-crop[1]-crop[3]);
-    if(!(w>0 && h>0)) throw new Error('无法读取裁切前的图片尺寸');
+    if(!(w>0 && h>0)) error('Cannot read the original image dimensions.',
+      '无法读取裁切前的图片尺寸');
     const scale=Math.min(position.width/w,position.height/h);
     position=rect(position.left+(position.width-w*scale)/2,position.top+(position.height-h*scale)/2,w*scale,h*scale);
   }
@@ -199,7 +235,8 @@ function table(slide,s,box) {
   const weights=s.widths || Array(columns).fill(1);
   const columnWidths=weights.map(w=>box.width*w/weights.reduce((a,b)=>a+b,0));
   const h=Math.min(84,Math.floor(box.height/rows));
-  if(h<46) throw new Error('表格行数过多，请拆页。');
+  if(h<46) error('The table has too many rows. Split it across slides.',
+      '表格行数过多，请拆页。');
   const t=slide.tables.add({rows,columns,...box,top:box.top+(box.height-h*rows)/2,
     height:h*rows,columnWidths,values:s.rows});
   t.styleOptions={headerRow:false,bandedRows:false,bandedColumns:false,firstColumn:false,lastColumn:false,totalRow:false};
