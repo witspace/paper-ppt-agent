@@ -1,8 +1,10 @@
-# 本地制作与版式
+# Build a local PowerPoint deck
 
-## 项目
+English · [简体中文](build.zh-CN.md)
 
-以下命令的 `SKILL` 代表当前 skill 的绝对目录，`PROJECT` 是用户选择的报告工作目录。路径含空格时加引号。项目版的 `python ppt_agent.py` 与安装版的 `python SKILL/scripts/project.py` 共用实现。
+## Set up the project
+
+Replace `SKILL` with the absolute path to the installed skill and `PROJECT` with the working directory the user chose. Quote paths containing spaces. From the repository root, `python ppt_agent.py` runs the same commands as `python SKILL/scripts/project.py`.
 
 ```bash
 python SKILL/scripts/project.py doctor
@@ -12,13 +14,17 @@ python SKILL/scripts/project.py build PROJECT
 python SKILL/scripts/project.py check PROJECT/versions/v001/deck.pptx
 ```
 
-仅在新建项目时执行 init。可省略没有的 --paper 或 --assets。它复制指定论文和素材目录第一层的常用图片、PDF 和数据表，记录到 brief.json。子目录按需单独整理。**在 init 和 build 之间**，直接看论文和图片，再将计划写为 PROJECT/talk.json。已有项目直接修改稿件。运行 outline，按页通读投影上能看到的文字、表格和图表值，按[口头报告指南](oral.md)检查前后逻辑，修改后再 build。outline 不会读取图片，图中标注和内容另看原图。
+Slides and speaker notes default to English. To use Chinese, ask the agent directly or replace `--language en` with `--language zh` at initialization. The flag records the preference in `brief.json`. The agent writes the text, and the renderer displays the wording in `talk.json`.
 
-需要 Python 3.10+ 和 Codex 本地演示文稿运行时。doctor 自动找 Node、Artifact Tool 和 Presentations 辅助脚本。必要时从当前客户端的工作区依赖工具取得真实目录，在进程内设置 RUNTIME_NODE、RUNTIME_NODE_MODULES、RUNTIME_PYTHON 及 PRESENTATIONS_SKILL_DIR。最后一项指向包含 container_tools 的 Presentations 技能目录。缺失时可使用可用的原生演示文稿工具，单独的 check 只需 Python 标准库。
+Run `init` once for a new project. Omit `--paper` or `--assets` if unavailable. The command copies the paper and supported images, PDFs and data files from the top level of the assets directory. It records the files in `brief.json`. Collect any material from subdirectories separately.
 
-## 编写 talk.json
+**Between `init` and `build`**, read the paper, inspect the figures and write `PROJECT/talk.json`. For an existing project, edit the current plan. Use `outline` to review the visible text, tables and chart values in slide order. Follow the [oral presentation guide](oral.md) to check the argument before building. Inspect labels and visual evidence in the source images separately. The outline reads only the plan.
 
-使用 UTF-8 JSON。只把可信、需要放进幻灯片的本地图片放在项目内。下例展示字段及英文口语风格，数字来自 DINOv2 表 3b。另做论文时换成实证材料。
+The builder needs Python 3.10+ and the local Codex presentation runtime. Run `doctor` to locate Node.js, Artifact Tool and the Presentations helpers. If needed, use the client’s workspace dependency tool to find the installed paths and set `RUNTIME_NODE`, `RUNTIME_NODE_MODULES`, `RUNTIME_PYTHON` and `PRESENTATIONS_SKILL_DIR` in the current process. The last path points to the Presentations skill directory containing `container_tools`. If the runtime is unavailable, use another native presentation tool. The standalone `check` command uses only the Python standard library.
+
+## Write `talk.json`
+
+Use UTF-8 JSON. Keep the local images you trust and intend to show in the project. This example uses values from DINOv2, Table 3b. For another paper, replace the example with evidence from that paper.
 
 ```json
 {
@@ -47,30 +53,38 @@ python SKILL/scripts/project.py check PROJECT/versions/v001/deck.pptx
 }
 ```
 
-顶层选填 font、accent、coverPt 和 numbers。英文先试 Cambria，设备缺字时换为已安装的字体，中文按本机字体选择微软雅黑、苹方或思源黑体。accent 只接受 #RRGGBB。长封面可用 coverPt 指定整磅或半磅字号，先试 42–52。numbers 为 false 时取消页码。
+### Deck settings
 
-每页都有 kind、title、notes。notes 是非空字符串数组，每段写一段能说出口的讲稿。sources 为字符串数组，含证据页必填，列明图表编号、页码、链接或原始数据位置。空值省略。subtitle 和 credit 是可选的单行副题和页脚。标题和副题省去末尾句号。检查实际宽度，不要用缩字掩盖溢出。
+The top-level fields `font`, `accent`, `coverPt` and `numbers` are optional. Start with Cambria for English. For Chinese, try Microsoft YaHei, PingFang SC or Source Han Sans SC. Choose an installed font that covers the characters you need. Use `#RRGGBB` for `accent`. For a long cover title, try `coverPt` between 42 and 52 in whole or half points. Set `numbers` to `false` to hide slide numbers.
 
-| kind | 专用字段与用途 |
+### Slide fields
+
+Each slide needs `kind`, `title` and `notes`. Give `notes` a nonempty array of strings, one spoken paragraph per entry. On slides that present evidence, include a `sources` array of strings with figure or table numbers, pages, links or locations in the original data. Omit unused fields. Use `subtitle` and `credit` for an optional single-line subtitle and footer. Drop final periods from titles and subtitles. Check the rendered width and rewrite text that overflows.
+
+| `kind` | Fields and use |
 | --- | --- |
-| cover | 第一页，题目、可选的署名 byline。长题按语义断行。可选 image 与 alt 配右侧研究对象，dark 为 true 时用纯黑底。 |
-| figure | image 填项目内图片路径，如 figures/method.png。alt 描述原图。PNG、JPEG 或自包含 SVG。caption 可在下方写短图注，核对 SVG 在目标软件中的显示。 |
-| detail | 左侧 image 与 alt，右侧用短标题、可选斜体 caption 和必填 aside 解释图中细节。省略 subtitle。适合单个局部对照。 |
-| pair | images 和 labels 各为两个字符串，按左右顺序成对出现。比较样本时先保证裁切尺度相同。 |
-| contrast | headers 为两个列名，pairs 为两到三组 [困难, 对应设计]，左列加粗。适合动机、已有方法的局限与作者做法逐项对照。caption 可选。 |
-| views | image、alt 指向同一幅原图，headers 给两个列名，crops 按先行后列给四组裁切比例。pairs 按行给两组 [小标题, 解释]。可选 mask 按右下图内部的 [左, 上, 宽, 高] 比例添加可移除的遮挡示意。caption 可选。明确标注教学示意，禁止在实验结果上添加遮挡。 |
-| strip | image、alt 加可选 crop，从同一幅原始图版取出横向排列的 2–4 个等宽面板，labels 按顺序逐个写明含义。caption 说明观众应看哪里。 |
-| table | rows 为等长字符串数组，首行表头。widths 可按列给相对宽度，align 可逐列指定 left、center、right。emphasis 用从零开始的 [行,列] 数组标出重点。 |
-| chart | categories 为类别数组。series 为 1–3 组带 name 和 values 的对象，values 为等长非负数数组。分组柱图从零起，max 可定上限。比例用 0.858 和 format 为 0.0% 表示 85.8%。首条来源会写入嵌入的工作表。需要让关键差值先入眼时，在左边配 delta 短字符串及 meaning 单位和比较对象，省略 aside。 |
-| text | lead 放一条短发现、问题或主要结果，body 写一到两句解释。适合收束或讲清关键假设。 |
-| close | 右侧 image 原图与 alt，左侧 title 说明量的含义，lead 放短结果，也可改用 pairs 给出两组 [结果, 指标或条件]。body 写结论。省略 subtitle。dark 设为 true 时用黑底。 |
+| `cover` | Use for the first slide. Add an optional `byline`. Break long titles at natural pauses. Set `image` and `alt` for a subject on the right. Set `dark` to `true` for a black background. |
+| `figure` | Set `image` to a path inside the project such as `figures/method.png`. Describe it in `alt`. Use PNG, JPEG or self-contained SVG. Add a short `caption` below if useful. Check how SVGs render in the target application. |
+| `detail` | Show one close comparison. Put `image` with `alt` on the left. On the right, use a short title, optional italic `caption` and required `aside`. Omit `subtitle`. |
+| `pair` | Give `images` and `labels` two strings each, ordered left to right. Match the crop scale across samples. |
+| `contrast` | Use two column names in `headers` and two or three `[obstacle, design choice]` entries in `pairs`. The left column appears in bold. Match each limitation to the authors’ response. Add an optional `caption`. |
+| `views` | Use one `image` with `alt`, two column names in `headers` and four `crops` in row order, left to right. Give `pairs` two `[heading, explanation]` entries, one per row. An optional `mask` adds a removable overlay to the bottom-right image using `[left, top, width, height]` as fractions of that image. A `caption` is optional. Label the illustration clearly. Never cover experimental results. |
+| `strip` | Use `image`, `alt` and an optional `crop` for a horizontal row of 2–4 equally wide panels from one source figure. List `labels` in order. Use `caption` to direct attention to a detail. |
+| `table` | Each entry in `rows` is an equal-length array of strings. The first row holds the headers. Set relative column `widths` and specify `left`, `center` or `right` per column in `align`. Use zero-based `[row, column]` entries in `emphasis`. |
+| `chart` | List `categories` and supply 1–3 objects in `series`, each with a `name` and a matching array of nonnegative `values`. Grouped bars start at zero. Set an optional upper limit in `max`. To display 85.8%, use `0.858` with `format` set to `0.0%`. The embedded worksheet includes the first source. To highlight a difference on the left, supply a short `delta` string and explain the units and comparison in `meaning`. Omit `aside` in that layout. |
+| `text` | Put a short finding, question or result in `lead` and one or two sentences in `body`. Use this layout to explain a key assumption or close the argument. |
+| `close` | Place the source `image` with `alt` on the right. On the left, use `title` to name the measure. Give one result in `lead` or two `[result, measure or condition]` entries in `pairs`. State the conclusion in `body` and omit `subtitle`. Set `dark` to `true` for black. |
 
-cover、figure、detail、strip、close 里的单幅图支持可选 crop。按原图左、上、右、下各裁去的比例填写，如 `[0, 0, 0.5, 0]` 保留左半张。仅对看过原图且已明确边界的分图使用。原始图片整体嵌入，PowerPoint 保留可逆裁切。留意文档可能仍包含未显示的部分，公开前确认原件可以分享。views 中 crops 的每一项使用同一规则。裁切读取尺寸需要运行时自带的 sharp。
+### Figures and captions
 
-figure、chart、table 可用 caption 补一句观察或未解决的问题，也可选 aside，写右侧短解释。添加后左侧证据区收窄，重新检查图中文字。原图和数据声称不同趋势时回到来源。不要靠截图模拟复杂可编辑图表。需要不同构图、原生公式或自定义母版时改用相应原生工具。
+On `cover`, `figure`, `detail`, `strip` and `close` slides, `crop` specifies the fractions to trim from the left, top, right and bottom of the source image. For example, `[0, 0, 0.5, 0]` keeps the left half. Each entry in `crops` for `views` follows the same convention. Inspect the original and identify the panel boundaries first. The runtime uses `sharp` to read image dimensions. PowerPoint embeds the full image and keeps the crop editable. Confirm that you can share the entire original, including hidden regions, before publishing.
 
-## 检查与版本
+On `figure`, `chart` and `table` slides, use `caption` for an observation or an open question. A short `aside` on the right narrows the evidence area. Check label legibility again. If the figure and reported values suggest different trends, revisit the source. Keep complex charts editable. Use native presentation tools when the talk needs a different composition, editable equations or a custom slide master.
 
-每次 build 创建新的 versions/vNNN，包含 deck.pptx、previews/、check.json、talk.json、screen.md 和 manifest.json。screen.md 保存本版的屏幕文稿，讲稿和详细来源另存于 talk.json 及演讲者备注。自定义数字格式在 screen.md 中可能以原始值出现，最终效果以渲染为准。只把有 manifest.json 且检查完整的版本当成成功构建。版本保存稿件与素材摘要，原件保持在项目内。新增、删除或更改原图均需核查。工作中的 .build/ 及本机路径不要加入公开包。
+## Check the saved version
 
-核对源论文、计划、PPTX 和渲染图。完整演示建议在 PowerPoint 中放映一次，尤其留意图表标签、公式和跨系统字体。check 根据 PPTX 结构统计可编辑内容和备注，检查破损引用，提示模板词、疑似整页位图、常见装饰和顶层越界。它不会检测所有字形、旋转或组内遮挡。实际使用过的检查才可写入交付说明。
+Each `build` creates a new `versions/vNNN` with `deck.pptx`, `previews/`, `check.json`, `talk.json`, `screen.md` and `manifest.json`. Read `screen.md` for the audience’s view and consult `talk.json` or PowerPoint speaker notes for the script and detailed sources. The outline may show raw values for custom number formats. Verify the rendered slide.
+
+A complete build has a manifest and completed checks. Each version stores the plan and file hashes. Originals stay in the project. Review added, removed or changed images. Leave `.build/` and local machine paths out of public releases.
+
+Compare the paper, plan, saved PPTX and rendered slides. When possible, run the full slide show in PowerPoint. Check chart labels, equations and font substitutions across platforms. The `check` command counts editable objects and slides with notes, checks broken references and flags possible template text, full-slide bitmaps, decorative effects and objects outside slide bounds. Inspect glyphs, rotated objects and overlaps inside groups visually. Report only the checks you performed.

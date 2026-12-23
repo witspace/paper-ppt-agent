@@ -1,46 +1,50 @@
-# 把论文讲给现场听众
+# Present a paper to a live audience
 
-## 先确定时间
+English · [简体中文](oral.zh-CN.md)
 
-从总时长扣除问答和明确的切换时间。英文初稿可按每分钟 110–130 词估计。复杂图、公式和数字要给听众留时间。先试着说完一张最难的图，再决定要删哪段。词数只是估计，不能替代排练。
+Write slides and speaker notes in English by default. Use Chinese when the user requests it or initializes the project with `--language zh`. See the [build guide](build.md) for commands and layouts.
 
-五分钟报告可以从一个具体例子开始。让听众先看现象，再解释它怎样产生。挑一组能区分两种解释的实验，最后回答开场的问题。十分钟报告可以多讲一个替代解释、一项关键消融或一次失败。需要答疑的详细数据留在备份页。用户指定总页数时把封面和备份页一起计入上限。
+## Budget the speaking time
 
-## 不看讲稿能否听懂
+Subtract Q&A and any scheduled handoff time. For a first draft in English, allow 110–130 words per minute. Give people time to read dense figures, equations and numbers. Rehearse the most difficult figure aloud before deciding what to cut. Word counts give a rough estimate.
 
-定稿前把讲者备注收起，站在第一次接触这篇论文的听众角度看图和屏幕文字。按下表逐项找页码和具体证据。这个表用来审稿，页数随论文和时间调整。
+For a five-minute talk, start with a concrete example. Show the audience what happens, explain how it happens, then choose one experiment that distinguishes two plausible explanations. Answer the opening question at the end. With ten minutes, consider an alternative explanation, a key ablation or a failure case. Save detailed Q&A material for backup slides. Count the cover and backup slides toward any overall slide limit.
 
-| 观众此刻会问什么 | 屏幕上需要的线索 |
+## Review the slides with the notes hidden
+
+Imagine seeing this paper for the first time. Find the slide and visible evidence that answer each question below. Let the paper and speaking time determine how many slides you need.
+
+| What might the audience ask? | What should they see? |
 | --- | --- |
-| 为什么值得做？ | 具体任务、需要保留的信息、旧办法遗漏的细节和后果。 |
-| 作者想到了什么？ | 能用一句话转述的思路，以及每个困难对应的设计。 |
-| 它怎么学到这一点？ | 拿同一份输入演示前后变化，指出谁能看到什么，输出如何计算、与谁比较。 |
-| 哪些是本文的贡献？ | 点名前作、沿用的部分和本文的改动。分别说明假设、数据、算法或训练上的贡献。 |
-| 这个实验检验了哪句话？ | 让听众知道两组差在哪、哪些条件相同、哪一个数能回答问题，保留不利结果。 |
-| 开场的问题有答案吗？ | 用对应任务的实验证据回答，限定设置和未验证的部分。 |
+| Why does this matter? | A concrete task, the information it needs, what an earlier approach misses and the consequences. |
+| What did the authors propose? | An idea a listener could repeat in one sentence, with each obstacle tied to a design choice. |
+| How does the model learn that? | One input followed through the method. Show who sees what, how the model computes its output and what it compares that output with. |
+| What did this paper contribute? | Name the prior work and distinguish what the authors kept from what they changed. Identify any new hypothesis, dataset, algorithm or training procedure. |
+| Which claim does the experiment test? | What changed, what stayed fixed and which value answers the question. Include findings that weaken the claim. |
+| Did we answer the opening question? | Evidence for each task, the conditions under which the answer holds and what remains untested. |
 
-以 [DINOv2](https://arxiv.org/pdf/2304.07193v2) 为例，图注可以描述一只鸟，分割却需要知道翅膀的边界。先问能否复用同一套冻结特征做这两件事。再让听众跟着图 3 中的一盘菜理解去重和检索。表 2 的三项分类成绩都提高了，分割略降。此时听众自然想知道，怎样让模型学到局部细节？
+In [DINOv2](https://arxiv.org/pdf/2304.07193v2), a caption can name a bird. Segmentation needs the boundaries of its wings. Ask whether the same frozen features can support both classification and segmentation. Follow the dish in Figure 3 to show how the team removes duplicates and retrieves similar images. In Table 2, all three classification scores rise while segmentation slips slightly. How could the model learn more local detail?
 
-回到同一只鸟，让观众看到教师可见的翅膀与学生被遮住的区域。DINO 和 iBOT 已有整图和局部目标，本文在更大规模下分别使用两个预测头。表 3b 检验引入局部目标的作用。两个头是否分开是另一个问题。表 2 与表 3b 来自独立实验，不能把两组结果串成一次训练的前后变化。最后用表 4、表 10 回答分类和分割，图 7 用于观察局部差异。
+Return to the bird. Show the wing the teacher sees and the region hidden from the student. DINO and iBOT introduced the image and patch objectives. DINOv2 uses separate prediction heads for these objectives at scale. Table 3b tests the effect of adding the patch objective. Whether to separate the heads is a different question. Tables 2 and 3b report independent experiments. Keep their baselines distinct. Use Tables 4 and 10 to answer the opening question and Figure 7 to show where the predictions differ.
 
-修改内容偏少的报告时，先补缺失的解释、实验条件和例图。仅在观众已能从屏幕读懂每个设计的理由之后，再把次要细节移入讲稿。检查每次换页能否顺着上一个观察讲下去，避免强行把研究过程写成按演讲顺序发生的故事。
+When a draft feels thin, restore missing explanations, experimental conditions and examples first. Move secondary details to the notes once the audience can see why each design choice matters. Check that each slide follows from the previous observation. Keep the actual research chronology clear if the talk presents the ideas in a different order.
 
-## 怎样写英文
+## Write for the screen and the speaker
 
-把幻灯片标题连起来读一遍。如果只剩 “Introduction”, “Method”, “Results”，换成研究对象、实验问题或有证据的短结论。原论文标题和必须保留的学术术语照录。少用 “unlock”, “revolutionary”, “seamless”, “powerful framework” 一类评价。没有统计检验时直接给出变化量。
+Read the slide titles in sequence. Replace generic labels like “Introduction,” “Method” and “Results” with the research subject, a question or a short finding the evidence supports. Preserve the paper’s original title and any necessary technical terms. Avoid promotional language such as “unlock,” “revolutionary,” “seamless” or “powerful framework.” When the paper reports no statistical test, give the size of the change.
 
-以下例子来自 DINOv2 第 9 页表 3b。
+For example, DINOv2, Table 3b on page 9, supports the following slide.
 
-- 屏幕标题可写 “Masked prediction improves segmentation”。
-- 屏幕表头写明 ADE20K mIoU。两行呈现 44.2 与 47.1。将模型、数据集和训练条件放在听众能找到的位置。
-- 备注可写 “Look at the last column. Both models trained for the same number of steps. Asking the student to predict hidden patches raised the segmentation score by 2.9 points.”
-- 来源写到页和表，注明短程消融。其他论文不要沿用这里的数字。
+- Use “Masked prediction improves segmentation” as the title.
+- Label the column “ADE20K mIoU” and show 44.2 and 47.1 in separate rows. Keep the model, dataset and training conditions visible.
+- In the notes, write “Look at the last column. Both models trained for the same number of steps. Asking the student to predict hidden patches raised the segmentation score by 2.9 points.”
+- Cite the page and table and identify the short ablation runs. Use the appropriate data for each paper.
 
-投影上留下可检验的句子，讲稿用自然的口语接起来。首次出现的缩写在备注中解释其作用。图像多于一组时，直接说 “Follow the dish in the bottom row.” 或 “Compare the two bars on the left.” 再说观察和解释。少用 “On this slide”, “As we can see”, “Next, I will introduce”。
+Keep verifiable claims on screen and connect them in conversational language in the notes. When an acronym first appears, explain what it does. With several images or charts, direct the audience’s gaze before explaining the result. Try “Follow the dish in the bottom row” or “Compare the two bars on the left.” Cut openings like “On this slide,” “As we can see” and “Next, I will introduce.”
 
-## 科学边界
+## Keep claims within the evidence
 
-- 对比之前查清训练预算、预训练数据、分辨率、冻结或微调、指标方向、分母和误差。区分百分比与百分点。规模不同的模型并列时说明变动项。
-- 定性可视化只支持图中可观察到的现象。展示出错例子时说明样例选择。确认颜色是否跨图共享含义。
-- 论文作者、当前讲者和个人判断分开。作者本人报告可用 “we”。文献介绍用 “the authors” 或 “the team”。现场假设可用 “Suppose ...” 引入。
-- 结尾应当在问题和证据间形成对应。必要时留下仍未解决的具体问题。致谢可放在最后一句讲稿里。
+- Before comparing models, check training budgets, pretraining data, resolution, frozen versus fine-tuned weights, metric direction, denominators and uncertainty. Distinguish percentages from percentage points. Name other factors that vary when models differ in size.
+- Limit qualitative claims to what the image shows. Explain how you chose a failure case. Check whether colors mean the same thing across panels.
+- Distinguish the paper’s authors, the presenter and the presenter’s interpretation. Authors may say “we” when presenting their own work. In a paper review, use “the authors” or “the team.” Introduce a hypothetical scenario with “Suppose …”
+- Close by matching each question to the evidence. If a concrete question remains open, name it. A brief thank-you can go in the final spoken line.
