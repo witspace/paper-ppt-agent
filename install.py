@@ -17,7 +17,10 @@ def install(root, home):
         raise FileNotFoundError(src / "SKILL.md")
     different = [str(b) for a,b in pairs if b.exists() and (not b.is_file() or a.read_bytes()!=b.read_bytes())]
     if different:
-        raise FileExistsError("已有不同版本，请先比较并备份本地修改。\n" + "\n".join(different))
+        zh = os.getenv("PAPER_PPT_LANG", "").lower().replace("_", "-").split("-")[0] == "zh"
+        msg = ("已有不同版本，请先比较并备份本地修改。" if zh else
+               "Existing files differ. Compare and back up local edits before installing.")
+        raise FileExistsError(msg + "\n" + "\n".join(different))
     for a, b in pairs:
         if not b.exists():
             b.parent.mkdir(parents=True, exist_ok=True)
