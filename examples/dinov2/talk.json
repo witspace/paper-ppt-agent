@@ -1,0 +1,475 @@
+{
+  "font": "Cambria",
+  "coverPt": 90,
+  "accent": "#A13621",
+  "slides": [
+    {
+      "kind": "cover",
+      "title": "DINOv2",
+      "subtitle": "Learning Robust Visual Features\nwithout Supervision",
+      "byline": "Maxime Oquab et al.\nTransactions on Machine Learning Research, 2024",
+      "notes": [
+        "What would you need to know to recognize this bird? Now suppose you had to trace the outline of each wing. You’d need much more detail. The colors here come from a model that learned from images alone.",
+        "DINOv2 asks whether we can train one encoder and reuse it for both jobs. Freezing its weights lets us switch tasks without paying to retrain the whole model."
+      ],
+      "sources": [
+        "Maxime Oquab et al. DINOv2: Learning Robust Visual Features without Supervision. TMLR, 2024. https://arxiv.org/pdf/2304.07193v2",
+        "Abstract and Section 1, pp. 1–2.",
+        "Detail from Figure 1a, first row, PCA image of a bird. Cropped for the cover. CC BY 4.0 https://creativecommons.org/licenses/by/4.0/"
+      ],
+      "image": "figures/motivation.png",
+      "alt": "Bird wing patch features, DINOv2 Fig. 1a.",
+      "crop": [
+        0.1216667,
+        0.0050201,
+        0.76125,
+        0.7660643
+      ],
+      "dark": true
+    },
+    {
+      "kind": "detail",
+      "title": "What captions miss",
+      "image": "figures/motivation.png",
+      "alt": "Bird and airplane photos with their corresponding PCA projections, Figure 1a.",
+      "credit": "Oquab et al. (2024), Fig. 1a, detail. CC BY 4.0.",
+      "notes": [
+        "Imagine pairing the top photo with that caption. It describes the subject, but it says very little about which pixels belong to the wings. Training on captions can miss details that segmentation needs.",
+        "The colors on the right show the first three principal components of the patch features. The same green bands follow both sets of wings. To test what those features actually encode, we’ll freeze the model and train a different linear head for each task."
+      ],
+      "sources": [
+        "Maxime Oquab et al. DINOv2: Learning Robust Visual Features without Supervision. TMLR, 2024. https://arxiv.org/pdf/2304.07193v2",
+        "Figure 1, p. 2. Each column uses a separate PCA. The authors threshold the first component to remove the background.",
+        "CC BY 4.0 https://creativecommons.org/licenses/by/4.0/. Rows 1 and 2 of panel (a), cropped and enlarged in PowerPoint. New slide text. Source file via https://github.com/witspace/paper-poster-agent/tree/main/docs/assets/paper-figures",
+        "The short caption is illustrative. See Section 1, pp. 1–2 for the motivation and Section 7.5, p. 17 for the PCA procedure."
+      ],
+      "caption": "“A bird with open wings”",
+      "aside": "Where do the wings end? In DINOv2’s feature maps, similar colors trace both sets of wings.\n\nCan one frozen encoder support classification and segmentation?",
+      "crop": [
+        0.0020833,
+        0.0040161,
+        0.7604167,
+        0.5301205
+      ]
+    },
+    {
+      "kind": "contrast",
+      "title": "What DINOv2 changes",
+      "subtitle": "The authors scale up image-only training so a single encoder can serve both tasks",
+      "headers": [
+        "Obstacle",
+        "Design choice"
+      ],
+      "pairs": [
+        [
+          "Common subjects dominate the web.",
+          "Remove near duplicates, then use a diverse reference set to find visually similar images."
+        ],
+        [
+          "Captions omit object boundaries.",
+          "Build on DINO and iBOT. Give their image and patch objectives separate prediction heads."
+        ],
+        [
+          "Large models are costly to run.",
+          "Cut training time and memory use, then distill the large model into smaller ones."
+        ]
+      ],
+      "credit": "Oquab et al. (2024), Sections 1 and 3–5.",
+      "notes": [
+        "Earlier self-supervised methods could learn directly from images, often on carefully selected datasets such as ImageNet. Moving to the web added scale, but a few common subjects could dominate.",
+        "Here’s the idea. Control which images the model sees. Ask it to make predictions about whole images and individual patches. Then teach smaller models to match what the large one learned.",
+        "DINOv2 builds on two earlier objectives, DINO and iBOT. Its contribution is a way to curate the data and scale that training to a billion parameters. Let’s start with how the team chose the images."
+      ],
+      "sources": [
+        "Maxime Oquab et al. DINOv2: Learning Robust Visual Features without Supervision. TMLR, 2024. https://arxiv.org/pdf/2304.07193v2",
+        "Sections 1, 3, 4 and 5, pp. 1–7. DINO and iBOT are prior work. The paper describes separate heads at scale and a 1.1B-parameter ViT-g.",
+        "CC BY 4.0 https://creativecommons.org/licenses/by/4.0/"
+      ]
+    },
+    {
+      "kind": "figure",
+      "title": "How the team selected 142 million images",
+      "image": "figures/method.png",
+      "alt": "Automatic image retrieval after embedding and deduplication, with a curated reference set.",
+      "credit": "Oquab et al. (2024), Fig. 3. CC BY 4.0.",
+      "notes": [
+        "Follow the dish in the bottom row. It belongs to a curated set. The top row represents the much larger pool of web images. A self-supervised vision transformer embeds both sets, so the team can compare images without reading any captions.",
+        "After removing near duplicates, the team retrieves nearby images for large reference sets. For smaller sets it samples from the corresponding visual clusters. Combining those examples with the references yields LVD-142M.",
+        "Would a random sample of exactly the same size work just as well?"
+      ],
+      "sources": [
+        "Maxime Oquab et al. DINOv2: Learning Robust Visual Features without Supervision. TMLR, 2024. https://arxiv.org/pdf/2304.07193v2",
+        "Section 3, pp. 4–5, Figure 3. Random sampling control in Section 6.2, p. 8.",
+        "CC BY 4.0 https://creativecommons.org/licenses/by/4.0/. Complete figure cropped from the paper, resized with its labels intact. New slide text. Source file via https://github.com/witspace/paper-poster-agent/tree/main/docs/assets/paper-figures"
+      ],
+      "caption": "After removing near duplicates, the team finds images that look like the reference dish.",
+      "subtitle": "LVD-142M combines curated datasets with visual matches from a pool of 1.2 billion web images"
+    },
+    {
+      "kind": "chart",
+      "title": "Image selection helps all three classification tasks",
+      "subtitle": "Top-1 accuracy for ViT-g/14 after equal training steps on two sets of 142 million images",
+      "categories": [
+        "ImageNet-A",
+        "iNaturalist 2018",
+        "ImageNet-1k"
+      ],
+      "series": [
+        {
+          "name": "Random sample",
+          "values": [
+            0.594,
+            0.68,
+            0.833
+          ]
+        },
+        {
+          "name": "LVD-142M",
+          "values": [
+            0.739,
+            0.823,
+            0.858
+          ]
+        }
+      ],
+      "max": 1,
+      "format": "0.0%",
+      "credit": "Oquab et al. (2024), Table 2. Bars show top-1 accuracy. Short runs without high-resolution adaptation. CC BY 4.0.",
+      "notes": [
+        "These bars show top-one accuracy. Gray is a random sample from the same source. Red is LVD-142M. On ImageNet-A, selection lifts accuracy from 59.4 to 73.9 percent. That’s a gain of 14.5 percentage points. The gain on iNaturalist is almost as large.",
+        "Now look at the line below the chart. On ADE20K, segmentation actually drops slightly. Choosing better examples helped with recognition. We still need a reason for the model to pay attention to individual patches."
+      ],
+      "sources": [
+        "Oquab et al., DINOv2 (2024), p. 8, Table 2. Top-1 accuracy for Uncurated data and LVD-142M, expressed as fractions.",
+        "Maxime Oquab et al. DINOv2: Learning Robust Visual Features without Supervision. TMLR, 2024. https://arxiv.org/pdf/2304.07193v2",
+        "Section 6.2. Shorter ViT-g/14 runs without high-resolution adaptation. ADE20K mIoU changes from 48.5 to 47.7. https://creativecommons.org/licenses/by/4.0/"
+      ],
+      "delta": "+14.5",
+      "meaning": "percentage points in\nImageNet-A accuracy",
+      "caption": "ADE20K segmentation fell from 48.5 to 47.7 mIoU. What would help the model learn local detail?"
+    },
+    {
+      "kind": "views",
+      "title": "What does the student have to predict?",
+      "subtitle": "The student learns to match a slowly updated copy of itself, called the teacher",
+      "image": "figures/motivation.png",
+      "alt": "DINO and iBOT training views illustrated with crops of the same bird from Fig. 1a.",
+      "headers": [
+        "Teacher sees",
+        "Student sees"
+      ],
+      "crops": [
+        [
+          0.0025,
+          0.0050201,
+          0.8795833,
+          0.7660643
+        ],
+        [
+          0.0029167,
+          0.0411647,
+          0.9145833,
+          0.8082329
+        ],
+        [
+          0.0025,
+          0.0050201,
+          0.8795833,
+          0.7660643
+        ],
+        [
+          0.0025,
+          0.0050201,
+          0.8795833,
+          0.7660643
+        ]
+      ],
+      "mask": [
+        0.21,
+        0.37,
+        0.2,
+        0.25
+      ],
+      "pairs": [
+        [
+          "DINO matches whole images",
+          "From a tighter crop, the student tries to match the teacher’s prediction for the wider view."
+        ],
+        [
+          "iBOT predicts masked patches",
+          "The teacher sees the wing. The student predicts the teacher’s output at the masked positions."
+        ]
+      ],
+      "caption": "DINOv2 trains one backbone with two prediction heads. Earlier iBOT models shared a head.",
+      "credit": "Oquab et al. (2024), Section 4 and Fig. 1a. Illustrative crops and mask. CC BY 4.0.",
+      "notes": [
+        "The teacher is a moving average of the student. In the first row, the student sees a different crop and tries to match the teacher’s whole-image prediction. The model learns to recognize the bird even when the view changes.",
+        "In the second row, the student loses part of the wing. Its target is the teacher’s predicted distribution at that exact location. The white square illustrates which patches the student has to infer.",
+        "Earlier iBOT experiments favored sharing the prediction head. At larger scale the DINOv2 team found that separate heads worked better. The backbone still learns from both objectives."
+      ],
+      "sources": [
+        "Maxime Oquab et al. DINOv2: Learning Robust Visual Features without Supervision. TMLR, 2024. https://arxiv.org/pdf/2304.07193v2",
+        "Section 4, pp. 5–6. Teacher updates use exponential moving averages. DINO uses the class token. iBOT compares the teacher and student distributions at masked patch indices.",
+        "Photo from Fig. 1a. New teaching diagram using two native image crops and a removable PowerPoint overlay to illustrate a mask. These views are illustrative, not recorded training examples.",
+        "CC BY 4.0 https://creativecommons.org/licenses/by/4.0/"
+      ]
+    },
+    {
+      "kind": "table",
+      "title": "Masked prediction improves segmentation",
+      "subtitle": "In a separate ablation, the authors switch the iBOT loss on or off and keep the step count fixed",
+      "rows": [
+        [
+          "Linear evaluation",
+          "Loss off",
+          "Loss on",
+          "Change"
+        ],
+        [
+          "ImageNet-1k top-1",
+          "85.3%",
+          "85.8%",
+          "+0.5 pp"
+        ],
+        [
+          "ADE20K mIoU",
+          "44.2",
+          "47.1",
+          "+2.9 points"
+        ]
+      ],
+      "widths": [
+        37,
+        19,
+        19,
+        25
+      ],
+      "emphasis": [
+        [
+          2,
+          3
+        ]
+      ],
+      "credit": "Oquab et al. (2024), Table 3b. Short pretraining runs. Higher is better on both metrics. CC BY 4.0.",
+      "notes": [
+        "This is a separate experiment. Compare across each row here. The authors keep the training schedule fixed and turn the masked prediction loss off or on.",
+        "For segmentation, mean intersection over union measures how well predicted regions overlap the annotated regions. The score rises from 44.2 to 47.1. ImageNet accuracy also rises, by half a percentage point.",
+        "That’s evidence that a local learning signal helps with a local task. The next challenge is the cost of training both objectives with a very large model."
+      ],
+      "sources": [
+        "Maxime Oquab et al. DINOv2: Learning Robust Visual Features without Supervision. TMLR, 2024. https://arxiv.org/pdf/2304.07193v2",
+        "Section 4 and Section 6.4, Table 3b, p. 9. Selected metrics from a shorter training schedule. Each comparison uses the same number of iterations. https://creativecommons.org/licenses/by/4.0/"
+      ],
+      "caption": "With patch prediction, the masks overlap the ground truth more closely on ADE20K."
+    },
+    {
+      "kind": "contrast",
+      "title": "Training ViT-g/14 with 1.1 billion parameters",
+      "subtitle": "The teacher and student process multiple crops per image, which costs time and memory",
+      "headers": [
+        "Source of cost",
+        "Change to the training code"
+      ],
+      "pairs": [
+        [
+          "Crop sizes vary.",
+          "Pack several crops into one sequence. An attention mask keeps each crop independent."
+        ],
+        [
+          "Unused branches still run.",
+          "With stochastic depth, skip the computation for samples that drop a branch."
+        ],
+        [
+          "Model copies fill GPU memory.",
+          "Split the weights, gradients and optimizer state among GPUs."
+        ]
+      ],
+      "caption": "On the same GPUs, the team reports twice the training speed of iBOT and one-third the memory use.",
+      "credit": "Oquab et al. (2024), Section 5. Comparison against the iBOT implementation on A100 GPUs.",
+      "notes": [
+        "A large teacher and a large student already take considerable memory. Multiple crops add another cost because they produce sequences of different lengths.",
+        "Consider the first row. The team packs several crops together for one pass through the transformer. An attention mask prevents tokens from one crop from seeing another. The result is equivalent to processing each crop separately.",
+        "The team also skips work for dropped branches and splits model state across GPUs. Together with other optimizations, their implementation roughly doubles training speed. What about the cost of using this model afterwards?"
+      ],
+      "sources": [
+        "Maxime Oquab et al. DINOv2: Learning Robust Visual Features without Supervision. TMLR, 2024. https://arxiv.org/pdf/2304.07193v2",
+        "Section 5, pp. 6–7, Fast and memory-efficient attention, Sequence packing, Efficient stochastic depth and Fully-Sharded Data Parallel. The implementation-level comparison includes all optimizations.",
+        "CC BY 4.0 https://creativecommons.org/licenses/by/4.0/"
+      ]
+    },
+    {
+      "kind": "table",
+      "title": "A smaller model comes close to its teacher",
+      "subtitle": "The team freezes the trained ViT-g/14 and teaches ViT-L/14 to match its predictions",
+      "rows": [
+        [
+          "Backbone",
+          "Training method",
+          "ImageNet-1k top-1"
+        ],
+        [
+          "ViT-g/14 teacher",
+          "Trained from scratch",
+          "86.5%"
+        ],
+        [
+          "ViT-L/14",
+          "Trained from scratch",
+          "84.5%"
+        ],
+        [
+          "ViT-L/14",
+          "Distilled from ViT-g/14",
+          "86.3%"
+        ]
+      ],
+      "widths": [
+        25,
+        43,
+        32
+      ],
+      "align": [
+        "left",
+        "left",
+        "right"
+      ],
+      "emphasis": [
+        [
+          3,
+          2
+        ]
+      ],
+      "caption": "The smaller model gains 1.8 percentage points and finishes 0.2 points behind its teacher.",
+      "credit": "Oquab et al. (2024), Fig. 5b and Tables 16–17. The two ViT-L/14 training recipes differ. CC BY 4.0.",
+      "notes": [
+        "Notice the change in the teacher’s role. During the first stage, the teacher followed the student over time. Here the large model has finished training. Its weights stay fixed, and it provides targets for a smaller student.",
+        "The distilled model reaches 86.3 percent, only two tenths of a point behind the teacher. The two smaller models also differ in training settings, so this comparison measures the whole recipe.",
+        "We’ve seen that the smaller model retains classification accuracy. How well does the original encoder handle both tasks we started with?"
+      ],
+      "sources": [
+        "Maxime Oquab et al. DINOv2: Learning Robust Visual Features without Supervision. TMLR, 2024. https://arxiv.org/pdf/2304.07193v2",
+        "Section 5, p. 7, Section 6.5 and Figure 5b, pp. 9–10, ImageNet-1k column. Tables 16–17, p. 31.",
+        "ViT-L/14 runs differ in batch size, learning rate, stochastic depth and FFN. Accuracy gains in percentage points are 86.3 − 84.5 = 1.8 and 86.5 − 86.3 = 0.2.",
+        "CC BY 4.0 https://creativecommons.org/licenses/by/4.0/"
+      ]
+    },
+    {
+      "kind": "table",
+      "title": "Can one frozen encoder handle both tasks?",
+      "subtitle": "OpenCLIP trains on image–text pairs. DINOv2 trains on images alone",
+      "rows": [
+        [
+          "Task",
+          "OpenCLIP",
+          "DINOv2",
+          "Difference"
+        ],
+        [
+          "ImageNet-1k top-1",
+          "86.2%",
+          "86.5%",
+          "+0.3 pp"
+        ],
+        [
+          "ADE20K mIoU",
+          "39.3",
+          "49.0",
+          "+9.7 points"
+        ]
+      ],
+      "widths": [
+        36,
+        20,
+        19,
+        25
+      ],
+      "emphasis": [
+        [
+          2,
+          2
+        ],
+        [
+          2,
+          3
+        ]
+      ],
+      "caption": "Each encoder stays frozen. Separate linear heads predict image classes and pixel labels.",
+      "credit": "Oquab et al. (2024), Tables 4 and 10. OpenCLIP ViT-G/14 and DINOv2 ViT-g/14. Linear evaluation only. CC BY 4.0.",
+      "notes": [
+        "We can now test the central idea against OpenCLIP, which learned from images and text. We freeze both encoders. One supervised linear head predicts an image class. Another predicts a class for each patch, and we upsample those predictions to the image resolution.",
+        "OpenCLIP and DINOv2 differ by only 0.3 percentage points on ImageNet. On ADE20K, DINOv2 scores 49 versus 39.3. Their architectures and training data differ, so we can’t assign that entire gap to a single loss. Let’s see what the difference looks like."
+      ],
+      "sources": [
+        "Maxime Oquab et al. DINOv2: Learning Robust Visual Features without Supervision. TMLR, 2024. https://arxiv.org/pdf/2304.07193v2",
+        "Section 7.1, Table 4, p. 12, linear validation top-1 at 224 × 224. Section 7.4, Table 10, p. 15, ADE20K lin. column, upsampled to 512 × 512.",
+        "Difference in top-1 accuracy is 86.5 − 86.2 = 0.3 percentage points. Segmentation difference is 49.0 − 39.3 = 9.7 mIoU points.",
+        "CC BY 4.0 https://creativecommons.org/licenses/by/4.0/"
+      ]
+    },
+    {
+      "kind": "strip",
+      "title": "Segmentation of a house on ADE20K",
+      "subtitle": "Both predictions use linear classifiers on frozen patch features",
+      "image": "figures/segmentation.jpeg",
+      "alt": "ADE20K house input and segmentation maps from OpenCLIP-G and DINOv2-g.",
+      "crop": [
+        0.0328,
+        0,
+        0.4913,
+        0.7738
+      ],
+      "labels": [
+        "Input photograph",
+        "OpenCLIP ViT-G/14",
+        "DINOv2 ViT-g/14"
+      ],
+      "caption": "Below the windows, DINOv2 labels more of the façade as “building.”",
+      "credit": "Oquab et al. (2024), Fig. 7. ADE20K example, top left. CC BY 4.0.",
+      "notes": [
+        "Look at the front wall. In the middle image, several bright patches interrupt the building. On the right, the region is much more continuous across the wall and roof.",
+        "This is a single example and both colored maps are predictions. We use the dataset score to judge accuracy. The example helps us see what better patch features can mean in practice."
+      ],
+      "sources": [
+        "Maxime Oquab et al. DINOv2: Learning Robust Visual Features without Supervision. TMLR, 2024. https://arxiv.org/pdf/2304.07193v2",
+        "Figure 7, p. 17 and Section 7.5, p. 16. First ADE20K triplet extracted from the paper using native slide cropping. Labels re-typeset. No ground truth is shown.",
+        "CC BY 4.0 https://creativecommons.org/licenses/by/4.0/"
+      ]
+    },
+    {
+      "kind": "close",
+      "title": "One frozen backbone",
+      "body": "Image selection improved recognition.\nMasked prediction helped segmentation.",
+      "credit": "DINOv2 ViT-g/14. Oquab et al. (2024), Tables 4 and 10, Fig. 1c. CC BY 4.0.",
+      "notes": [
+        "We started with a bird and two jobs. The answer is yes. The same frozen encoder provides features for both recognition and segmentation. The labels enter when we train the task-specific heads.",
+        "The two experiments explain why the training choices matter. Selecting images helped recognition. Predicting hidden patches helped segmentation. If you care about boundaries, a classification score alone can miss the difference. Thank you."
+      ],
+      "sources": [
+        "Maxime Oquab et al. DINOv2: Learning Robust Visual Features without Supervision. TMLR, 2024. https://arxiv.org/pdf/2304.07193v2",
+        "Sections 6.2 and 6.4, Tables 2 and 3b, pp. 8–9. Final model evaluated using separate linear heads in Tables 4 and 10, pp. 12 and 15.",
+        "Horse features from Figure 1c, cropped from the top row. PCA visualization only.",
+        "CC BY 4.0 https://creativecommons.org/licenses/by/4.0/"
+      ],
+      "image": "figures/motivation.png",
+      "alt": "PCA image of the horse, DINOv2 Fig. 1c.",
+      "crop": [
+        0.6270833,
+        0.0050201,
+        0.2554167,
+        0.7650602
+      ],
+      "dark": true,
+      "pairs": [
+        [
+          "86.5%",
+          "ImageNet-1k top-1 accuracy"
+        ],
+        [
+          "49.0",
+          "ADE20K segmentation mIoU"
+        ]
+      ]
+    }
+  ],
+  "minutes": 8
+}
