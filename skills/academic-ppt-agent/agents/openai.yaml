@@ -1,0 +1,4 @@
+interface:
+  display_name: "Paper PPT Agent"
+  short_description: "用论文原图和真实数据制作简约的英文 Oral 幻灯片，附演讲者备注"
+  default_prompt: "请用 $academic-ppt-agent 做一份英文 oral。从具体问题引入，讲清为什么这样设计、原有方法与本文贡献、关键实验和结论。保留论文原图、可编辑结果表和逐页英文讲稿。"
