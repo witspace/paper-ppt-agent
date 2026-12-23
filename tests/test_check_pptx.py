@@ -1,4 +1,5 @@
 import io
+import os
 import json
 import sys
 import unittest
@@ -51,6 +52,7 @@ def shape(label="实验结果", x=None, style=""):
             f'<p:txBody><a:p><a:r><a:t>{label}</a:t></a:r></a:p></p:txBody></p:sp>')
 
 
+@patch.dict(os.environ, {"PAPER_PPT_LANG": "en"})
 class AuditTests(unittest.TestCase):
     def test_simple_cover_with_external_link(self):
         result = audit(package(shape(), [("url", "hyperlink", "https://example.org", 'TargetMode="External"')]))
@@ -64,7 +66,7 @@ class AuditTests(unittest.TestCase):
                  f'{shape(x=12192000)}</p:spTree></p:cSld></p:sldLayout>'}
         inherited = audit(package(shape(), links_, extra))
         self.assertFalse(inherited["errors"])
-        self.assertIn("越界", str(inherited["warnings"]))
+        self.assertIn("outside the slide", str(inherited["warnings"]))
         self.assertFalse(audit(package(shape(x=0), links_, extra))["warnings"])
 
     def test_master_inheritance_and_rotation(self):
@@ -74,7 +76,7 @@ class AuditTests(unittest.TestCase):
                  "ppt/slideLayouts/_rels/layout1.xml.rels": links(("m", "slideMaster", "../slideMasters/m.xml", "")),
                  "ppt/slideMasters/m.xml": f'<p:sldMaster {NS}><p:cSld><p:spTree>'
                  f'{shape(x=12192000)}</p:spTree></p:cSld></p:sldMaster>'}
-        self.assertIn("越界", str(audit(package(shape(), rels, extra))["warnings"]))
+        self.assertIn("outside the slide", str(audit(package(shape(), rels, extra))["warnings"]))
         rotated = shape(x=12192000).replace("<a:xfrm>", '<a:xfrm rot="5400000">')
         self.assertFalse(audit(package(rotated, rels, extra))["warnings"])
 
@@ -90,7 +92,7 @@ class AuditTests(unittest.TestCase):
         result = audit(package(image, [("img", "image", "../media/test%20img.png", "")],
                                {"ppt/media/test img.png": b"sample"}))
         self.assertFalse(result["errors"])
-        self.assertIn("整页位图", str(result["warnings"]))
+        self.assertIn("full-slide bitmap", str(result["warnings"]))
         self.assertEqual(result["summary"]["pictures"], 1)
         self.assertEqual(result["summary"]["text_boxes"], 0)
 
@@ -109,11 +111,17 @@ class AuditTests(unittest.TestCase):
         extra["ppt/notesSlides/note.xml"] = extra["ppt/notesSlides/note.xml"].replace("body", "sldNum")
         self.assertEqual(audit(package(body, rels, extra))["summary"]["notes"], 0)
 
+    def test_chinese_warnings(self):
+        with patch.dict(os.environ, {"PAPER_PPT_LANG": "zh-CN"}):
+            result = audit(package(shape("单击此处添加标题", style="<a:gradFill/>")))
+        self.assertIn("模板", str(result["warnings"]))
+        self.assertIn("渐变", str(result["warnings"]))
+
     def test_warning_only(self):
         result = audit(package(shape("单击此处添加标题", style="<a:gradFill/>")))
         self.assertFalse(result["errors"])
-        self.assertIn("模板", str(result["warnings"]))
-        self.assertIn("渐变", str(result["warnings"]))
+        self.assertIn("template", str(result["warnings"]))
+        self.assertIn("gradient", str(result["warnings"]))
 
     def test_corrupt_inputs(self):
         self.assertTrue(audit(io.BytesIO(b"bad data"))["errors"])
